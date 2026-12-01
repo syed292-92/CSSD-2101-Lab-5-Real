@@ -90,3 +90,190 @@ Two JUnit Jupiter tests were added to `src/test/java/edu/cssd2101/lab05/Baseline
 # Run T1 acceptance tests in StructuresTest
 ./mvnw -Pacceptance -Dtest=StructuresTest#list* clean test
 ```
+## T3 – Tree Traversals
+
+### Implementation and Design
+
+Task 3 implements preorder, postorder, and level-order traversal
+in `BinarySearchTree.java` using iterative approaches instead
+of recursion.
+
+A shared helper method, `depthFirst(boolean reverse)`, was
+implemented to reduce code duplication between preorder and
+postorder traversal. It uses an `ArrayDeque` as a stack to
+store pending nodes.
+
+- **Preorder (`preOrder()`):** Calls `depthFirst(false)`.
+  The right child is pushed before the left child so that
+  the left child is processed first due to the stack's LIFO
+  behaviour, producing root-left-right order.
+
+- **Postorder (`postOrder()`):** Calls `depthFirst(true)`.
+  The left child is pushed before the right child, producing
+  root-right-left order. `Collections.reverse()` reverses
+  the sequence to produce left-right-root order.
+
+- **Level-order (`levelOrder()`):** Uses an `ArrayDeque`
+  as a FIFO queue. The left child is enqueued before the
+  right child, allowing nodes to be visited level by level
+  from left to right.
+
+These methods do not modify the tree's nodes, links, or size,
+preserving the representation invariants.
+
+### Iterative vs. Recursive Inorder
+
+The supplied `inOrder()` and `inOrderRecursive()` methods
+both visit nodes in left-root-right order and produce the
+same comparator-sorted sequence.
+
+The iterative implementation uses an explicit stack to store
+pending nodes, while the recursive implementation uses the
+Java call stack.
+
+Both approaches have O(n) time complexity. However, recursive
+inorder may cause a `StackOverflowError` when the tree becomes
+too deep. Iterative inorder avoids this call-stack limitation
+by storing pending nodes in an explicit stack.
+
+### Structural Snapshots
+
+All public traversal methods return an unmodifiable structural
+snapshot using `List.copyOf()`.
+
+Changes to the tree after a traversal do not affect the
+previously returned list. However, the snapshot is not a deep
+copy because the individual element objects are not cloned.
+
+### Complexity Analysis
+
+Let:
+
+- `n` = number of nodes in the tree
+- `h` = height of the tree
+- `w` = maximum width of the tree
+
+| Traversal | Time | Pending-work space | Result space |
+|---|---|---|---|
+| Iterative inorder | O(n) | O(h) | O(n) |
+| Recursive inorder | O(n) | O(h) | O(n) |
+| Preorder | O(n) | O(h) | O(n) |
+| Postorder | O(n) | O(h) | O(n) |
+| Level-order | O(n) | O(w) | O(n) |
+
+All traversals visit every node once, resulting in O(n)
+time complexity.
+
+Postorder also reverses the result in O(n) time, but its
+overall time complexity remains O(n).
+
+Depth-first traversals require O(h) pending-work space for
+the stack, while level-order traversal requires O(w)
+pending-work space for the queue.
+
+All traversals require O(n) result space to store the
+visited values. Creating the unmodifiable snapshot also
+requires linear time and storage.
+
+Since the BST is unbalanced, its height can reach n - 1
+in the worst case.
+
+### Expected Traversal Results
+
+The example tree from the lab handout is:
+
+```text
+        8
+       / \
+      3   10
+     / \    \
+    1   6    14
+       / \   /
+      4   7 13
+```
+
+| Traversal | Expected output |
+|---|---|
+| Inorder | [1, 3, 4, 6, 7, 8, 10, 13, 14] |
+| Preorder | [8, 3, 1, 6, 4, 7, 10, 14, 13] |
+| Postorder | [1, 4, 7, 6, 3, 13, 14, 10, 8] |
+| Level-order | [8, 3, 10, 1, 6, 14, 4, 7, 13] |
+
+### Boundary Cases
+
+- An empty tree returns an empty list for every traversal.
+- A singleton tree returns a list containing its only element.
+- An empty tree has a height of -1.
+- A singleton tree has a height of 0.
+- The example tree has a height of 3.
+- Iterative and recursive inorder return identical sequences.
+- Returned traversal lists cannot be structurally modified.
+- Traversals do not modify the tree's structure or size.
+
+### Testing
+
+The focused T3 acceptance test can be executed using:
+
+```bash
+./mvnw -Pacceptance "-Dtest=StructuresTest#allTreeTraversalsAndHeight" clean test
+```
+
+The complete acceptance suite can be executed using:
+
+```bash
+./mvnw -Pacceptance clean test
+```
+
+Javadocs can be generated using:
+
+```bash
+./mvnw javadoc:javadoc
+```
+
+### Debugging and Issues Resolved
+
+During initial testing, the level-order traversal returned:
+
+```text
+[8, 3, 1]
+```
+
+Instead of the expected result:
+
+```text
+[8, 3, 10, 1, 6, 14, 4, 7, 13]
+```
+
+This occurred because the implementation only enqueued
+left children and ignored right children.
+
+The correction was to add the following condition after
+enqueueing the left child:
+
+```java
+if (current.right != null) {
+    queue.add(current.right);
+}
+```
+
+This ensures that both subtrees are visited while
+preserving left-before-right ordering.
+
+### Contribution
+
+Implemented the following methods:
+
+- `preOrder()`
+- `postOrder()`
+- `levelOrder()`
+- `depthFirst(boolean reverse)`
+
+The supplied iterative and recursive inorder implementations
+were retained for comparison.
+
+### References and Assistance
+
+- CSSD2101 Lab 05 Student Handout, Sections 6–9.
+- Supplied Lab 05 starter code.
+- ChatGPT assistance with traversal implementation,
+  debugging, complexity analysis, and documentation.
