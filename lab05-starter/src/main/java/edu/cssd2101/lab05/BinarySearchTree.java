@@ -125,8 +125,93 @@ public final class BinarySearchTree<E> {
      * @throws NullPointerException if value is null
      */
     public boolean remove(E value) {
-        // TODO T2 tree deletion: follow the task contract in the handout.
-        throw new UnsupportedOperationException("T2 tree deletion not implemented");
+        Objects.requireNonNull(value);
+        if (!contains(value)){
+            return false;
+        }
+        Node<E> current = root; //  keeps track of the node being iterated over
+        Node<E> parent = null; //   the parent of current
+        boolean childIsRight = false; // checks if the child is right or not
+        while(current != null) {
+            if (comparator.compare(value, current.value) == 0) { // if match is found
+                if(current.left == null && current.right == null) { // if 0 children
+                    if (parent == null) {
+                        root = null;
+                    }
+                    else if(childIsRight) {
+                        parent.right = null;
+                    }
+                    else{
+                        parent.left = null;
+                    }
+                    size--;
+                    return true;
+                }
+                //if 1 child
+                else if((current.right == null && current.left != null) || (current.left == null && current.right != null)){
+                    if(parent == null) {
+                        if(root.right == null) {
+                            root = root.left;
+                        }
+                        else{
+                            root = root.right;
+                        }
+                    }
+                    else if (current.right == null) {
+                        if(childIsRight){
+                            parent.right = current.left;
+                        }
+                        else{
+                            parent.left = current.left;
+                        }
+                    }
+                    else{
+                        if(childIsRight){
+                            parent.right = current.right;
+                        }
+                        else{
+                            parent.left = current.right;
+                        }
+                    }
+                    size--;
+                    return true;
+                }
+                else{ // if 2 children
+                    if (current.right.left == null) {
+                        current.value = current.right.value;
+                        current.right = current.right.right;
+                        size--;
+                        return true;
+                    }
+                    else{
+                        Node<E> successorParent = current.right;
+                        Node<E> successor = current.right.left;
+                        while (successor.left != null) {
+                            successorParent = successor;
+                            successor = successor.left;
+                        }
+                        current.value = successor.value;
+                        successorParent.left = successor.right;
+                        size--;
+                        return true;
+                    }
+                }
+            }
+            if (comparator.compare(value, current.value) < 0) { // if target value is less than current, go left
+                parent = current;
+                current = current.left;
+                childIsRight = false;
+            }
+            // if target value is more than current, go right
+            else{
+                parent = current;
+                current = current.right;
+                childIsRight = true;
+            }
+
+        }
+
+        return false;
     }
 
     /**
