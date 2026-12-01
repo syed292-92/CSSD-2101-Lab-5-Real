@@ -277,3 +277,57 @@ were retained for comparison.
 - Supplied Lab 05 starter code.
 - ChatGPT assistance with traversal implementation,
   debugging, complexity analysis, and documentation.
+
+## T4 – Graph BFS and DFS Traversals
+
+### Implementation and Design
+
+Task 4 implements breadth-first and depth-first traversals in `DirectedGraph.java` using a unified private helper method, `traverse(V start, boolean depth)`, with `breadthFirst(V start)` calling `traverse(start, false)` and `depthFirst(V start)` calling `traverse(start, true)`.
+
+`DirectedGraph` stores adjacency using a `LinkedHashMap<V, Set<V>>` where each vertex maps to a `LinkedHashSet` of outgoing neighbors, preserving insertion order while preventing duplicate edges.
+
+- **Breadth-First Search (`breadthFirst(V start)`):** Uses an `ArrayDeque` as a FIFO queue (`addLast` and `removeFirst`). Vertices are marked as visited in a `HashSet` at the moment they are enqueued so a vertex is never added to the queue twice. Neighbors are inspected in insertion order.
+- **Depth-First Search (`depthFirst(V start)`):** Uses the same `ArrayDeque` as a LIFO stack (`push` and `pop`). When popping a vertex, if it is already in `visited`, it is skipped; otherwise it is marked visited, added to `order`, and its unvisited neighbors are pushed onto the stack in reverse insertion order so the first inserted neighbor is popped first.
+
+These methods do not mutate the graph's vertices, edges, or structure, returning an unmodifiable list via `List.copyOf(order)`.
+
+### Step-by-Step Queue and Stack Trace (A, B, C, D Example)
+
+Sample directed graph with vertices `A`, `B`, `C`, `D` and insertion-order edges `A -> B`, `A -> C`, `B -> D`, `D -> A` (cycle), starting at `A`:
+
+**Breadth-First Search (FIFO Queue, front on left):**
+- **Init:** Enqueue `A`, mark `A` visited | Queue: `[A]` | Visited: `{A}` | Order: `[]`
+- **Step 1:** Dequeue `A`, add to order, enqueue `B` and `C` (mark visited) | Queue: `[B, C]` | Visited: `{A, B, C}` | Order: `[A]`
+- **Step 2:** Dequeue `B`, add to order, enqueue `D` (mark visited) | Queue: `[C, D]` | Visited: `{A, B, C, D}` | Order: `[A, B]`
+- **Step 3:** Dequeue `C`, add to order (no outgoing edges) | Queue: `[D]` | Visited: `{A, B, C, D}` | Order: `[A, B, C]`
+- **Step 4:** Dequeue `D`, add to order (`A` already visited, skip) | Queue: `[]` | Visited: `{A, B, C, D}` | Order: `[A, B, C, D]`
+
+**Depth-First Search (LIFO Stack, top on left):**
+- **Init:** Push `A` | Stack: `[A]` | Visited: `{}` | Order: `[]`
+- **Step 1:** Pop `A`, mark visited, add to order, push `C` then `B` | Stack: `[B, C]` | Visited: `{A}` | Order: `[A]`
+- **Step 2:** Pop `B`, mark visited, add to order, push `D` | Stack: `[D, C]` | Visited: `{A, B}` | Order: `[A, B]`
+- **Step 3:** Pop `D`, mark visited, add to order (`A` already visited, skip) | Stack: `[C]` | Visited: `{A, B, D}` | Order: `[A, B, D]`
+- **Step 4:** Pop `C`, mark visited, add to order (no outgoing edges) | Stack: `[]` | Visited: `{A, B, D, C}` | Order: `[A, B, D, C]`
+
+### Visit Order vs. Shortest Path
+
+- **Visit Order:** A flat sequence of every reachable vertex in the order the algorithm explores them (`[A, B, C, D]` for BFS, `[A, B, D, C]` for DFS). It covers all explored branches without recording parent edges or a route to a specific destination.
+- **Shortest Path:** A specific sequence of connected edges from a start vertex to a single target vertex using the fewest edges (for example, `A -> B -> D` to reach `D`).
+- **Distinction:** Even though BFS discovers vertices in layers of unweighted shortest-path distance from the start, returning the visit order is not the same as returning a shortest path. Reconstructing a shortest path requires tracking parent links during search and backtracking from the target vertex to the start.
+
+### Edge Cases & Boundary Conditions
+
+- **Cycles and Self-Loops:** Prevented from looping infinitely by the `visited` `HashSet` (enqueue marking in BFS, pop check and mark in DFS).
+- **Duplicate Edges:** Prevented by the `LinkedHashSet` adjacency collection.
+- **Disconnected Vertices:** Excluded from traversal results because search only follows reachable outgoing edges from `start`.
+- **Null Inputs & Absent Starts:** `Objects.requireNonNull(start)` throws `NullPointerException` for null starts, and `!edges.containsKey(start)` throws `IllegalArgumentException` for absent starts.
+- **Snapshot Isolation:** `List.copyOf(order)` returns an unmodifiable list with each reachable vertex appearing once.
+
+### Complexity Analysis
+
+Let `V` = number of vertices and `E` = number of reachable edges:
+
+| Traversal | Time | Frontier Space (`ArrayDeque`) | Visited & Result Space |
+|---|---|---|---|
+| Breadth-First Search | O(V + E) | O(V) | O(V) |
+| Depth-First Search | O(V + E) | O(V) | O(V) |
